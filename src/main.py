@@ -11,7 +11,7 @@ from src.config import config
 from src.history import VideoHistory
 from src.logger import logger
 from src.planner import is_allowed_now
-from src.selector import select_video
+from src.downloader import select_random_video
 from src.downloader import download_video
 from src.storage_cloudinary import CloudinaryStorage
 from src.video_analyzer import VideoAnalyzer
@@ -95,60 +95,48 @@ def build_title_and_caption(
     video: dict,
     translated: dict,
 ) -> tuple[list[str], str]:
-    title = str(video.get("title") or "Educational video").strip()
 
+    # Le titre vient exclusivement du nom du fichier Cloudinary.
+    title = str(
+        video.get("title") or "Educational video"
+    ).strip()
+
+    # Traduction du titre vers la langue cible.
     translated_title = title
 
-    if config.lg_voix != "en":
-        try:
-            translator = Translator(target_language=config.lg_voix)
-
-            result = translator.translate({
-                "segments": [
-                    {
-                        "start": 0.0,
-                        "end": 5.0,
-                        "text": title,
-                        "words": [],
-                    }
-                ],
-                "duration": 5.0,
-            })
-
-            translated_title = (
-                result.get("text", "").strip() or title
-            )
-        except Exception as exc:
-            log(f"Traduction du titre ignorée : {exc}")
-
-    titles = [translated_title]
-
-    description = str(translated.get("text") or "").strip()
-
-    # Hashtags anglais et thématiques, séparés du texte principal.
     try:
-        from publie_video_youtub import detecter_hashtags
+        translator = Translator(
+            target_language=config.lg_voix,
+        )
 
-        hashtags = detecter_hashtags(titles, description)
-    except Exception:
-        hashtags = [
-            "#Education",
-            "#Science",
-            "#Knowledge",
-            "#Learning",
-            "#Shorts",
-        ]
+        result = translator.translate({
+            "segments": [
+                {
+                    "start": 0.0,
+                    "end": 5.0,
+                    "text": title,
+                    "words": [],
+                }
+            ],
+            "duration": 5.0,
+        })
 
-    hashtags_section = " ".join(hashtags)
+        translated_title = (
+            str(result.get("text") or "").strip() or title
+        )
 
-    if description:
-        caption = f"{description[:1800]}\n\n{hashtags_section}"
-    else:
-        caption = hashtags_section
+    except Exception as exc:
+        log(f"Traduction du titre ignorée : {exc}")
+
+    # Pas de description inventée ni de hashtags ajoutés.
+    # La légende correspond au titre traduit.
+    titles = [translated_title]
+    caption = translated_title
+
+    log(f"Titre original : {title}")
+    log(f"Titre traduit : {translated_title}")
 
     return titles, caption
-
-
 def process_one_video(
     video: dict,
     history: VideoHistory,
@@ -363,7 +351,7 @@ def process_one_video(
             config.processed_video_key,
         )
 
-        log("Vidéo finale enregistrée dans R2.")
+        log("Vidéo finale enregistrée dans Cloudinary.")
 
         # -------------------------------------------------
         # 13. Publication
@@ -414,8 +402,8 @@ def process_one_video(
             "source_language": "en",
             "duration_seconds": duration,
             "status": "completed",
-            "r2_original_key": config.original_video_key,
-            "r2_processed_key": config.processed_video_key,
+            "cloudinary_original_key": config.original_video_key,
+            "cloudinary_processed_key": config.processed_video_key,
             "publication_enabled": config.publication,
             "publication_results": publication_results,
             "processed_at": now,
@@ -446,13 +434,14 @@ def main() -> int:
 
     history = VideoHistory()
 
-    # Sélection d'une vidéo non traitée.
-    video = select_video(history)
-
-    if video is None:
-        log("Aucune nouvelle vidéo disponible.")
-        return 0
-
+# Sélection aléatoire depuis Cloudinary.
+    try:
+        video = select_random_video()
+    except Exception:
+        logger.exception(
+            "Impossible de sélectionner une vidéo dans Cloudinary."
+            )
+        return 1
     try:
         process_one_video(video, history)
 
