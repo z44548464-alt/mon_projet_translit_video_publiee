@@ -1,4 +1,3 @@
-cat > src/storage_cloudinary.py <<'PY'
 from __future__ import annotations
 
 import os
@@ -9,6 +8,7 @@ import cloudinary.uploader
 
 
 class CloudinaryStorage:
+
     def __init__(self):
         self.cloud_name = os.getenv("CLOUDINARY_CLOUD_NAME", "").strip()
         self.api_key = os.getenv("CLOUDINARY_API_KEY", "").strip()
@@ -41,29 +41,19 @@ class CloudinaryStorage:
             "video_traite.mp4": "meta-video-pipeline/video_traite",
         }
 
-    def upload_video(
-        self,
-        file_path: str | Path,
-        object_key: str,
-    ) -> str:
+    def upload_video(self, file_path: str | Path, object_key: str) -> str:
+
         path = Path(file_path)
 
         if object_key not in self.assets:
-            raise ValueError(
-                f"Nom de fichier non autorisé : {object_key}"
-            )
+            raise ValueError(f"Nom de fichier non autorisé : {object_key}")
 
         if not path.is_file() or path.stat().st_size == 0:
-            raise FileNotFoundError(
-                f"Vidéo absente ou vide : {path}"
-            )
+            raise FileNotFoundError(f"Vidéo absente ou vide : {path}")
 
         public_id = self.assets[object_key]
 
-        print(
-            f"[CLOUDINARY] Upload de {object_key} "
-            f"({path.stat().st_size / (1024 * 1024):.2f} MB)"
-        )
+        print(f"[CLOUDINARY] Upload : {object_key}")
 
         result = cloudinary.uploader.upload_large(
             str(path),
@@ -76,23 +66,13 @@ class CloudinaryStorage:
         )
 
         if result.get("public_id") != public_id:
-            raise RuntimeError(
-                "Cloudinary n'a pas confirmé le bon public_id."
-            )
-
-        if result.get("format") != "mp4":
-            raise RuntimeError(
-                "Cloudinary n'a pas confirmé le format MP4."
-            )
+            raise RuntimeError("Échec de confirmation du public_id.")
 
         url = result.get("secure_url")
 
         if not url:
-            raise RuntimeError(
-                "Cloudinary n'a pas retourné d'URL sécurisée."
-            )
+            raise RuntimeError("Cloudinary n'a pas retourné d'URL sécurisée.")
 
-        print(f"[CLOUDINARY] Upload terminé : {object_key}")
+        print(f"[CLOUDINARY] Upload terminé : {url}")
 
         return url
-PY
