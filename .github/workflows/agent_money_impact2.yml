@@ -1,0 +1,251 @@
+name: Meta Video Pipeline
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: meta-video-pipeline
+  cancel-in-progress: false
+
+env:
+  PYTHONUNBUFFERED: "1"
+  PYTHONIOENCODING: "utf-8"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  process-video:
+    name: Process and publish video
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      # -------------------------------------------------
+      # 1. Récupération du dépôt
+      # -------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      # -------------------------------------------------
+      # 2. Python
+      # -------------------------------------------------
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      # -------------------------------------------------
+      # 3. Dépendances système
+      # -------------------------------------------------
+
+      - name: Install FFmpeg, fonts and Chrome
+        timeout-minutes: 15
+        run: |
+          set -e
+
+          sudo apt-get update
+
+          sudo apt-get install -y --no-install-recommends \
+            ffmpeg \
+            fonts-dejavu-core \
+            fonts-noto-core \
+            fonts-noto-naskh-arabic \
+            libraqm0 \
+            libfribidi0 \
+            libharfbuzz0b \
+            libsndfile1 \
+            libgl1 \
+            libglib2.0-0 \
+            libsm6 \
+            libxext6 \
+            libxrender1 \
+            libgomp1 \
+            wget \
+            curl \
+            unzip
+
+          wget -q \
+            https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb \
+            -O /tmp/google-chrome.deb
+
+          sudo apt-get install -y /tmp/google-chrome.deb
+
+          echo "CHROME_BIN=/usr/bin/google-chrome" >> "$GITHUB_ENV"
+
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
+          google-chrome --version
+
+      # -------------------------------------------------
+      # 4. Dépendances Python principales
+      # -------------------------------------------------
+
+      - name: Install Python dependencies
+        timeout-minutes: 20
+        run: |
+          set -e
+
+          python -m pip install --upgrade pip setuptools wheel
+
+          pip install -r requirements.txt --progress-bar off
+
+          # PyTorch CPU pour la traduction et les traitements CPU.
+          pip install \
+            torch \
+            --index-url https://download.pytorch.org/whl/cpu \
+            --progress-bar off
+
+          python -m py_compile \
+            src/main.py \
+            src/config.py \
+            src/history.py \
+            src/planner.py \
+            src/selector.py \
+            src/downloader.py \
+            src/storage_r2.py \
+            src/video_analyzer.py \
+            src/video_processor.py \
+            src/audio_extractor.py \
+            src/transcriber.py \
+            src/translator.py \
+            src/voice_generator.py \
+            src/subtitle_generator.py \
+            src/video_editor.py \
+            src/audio_synchronizer.py \
+            src/video_quality.py \
+            src/publishers/manager.py \
+            src/publishers/facebook.py \
+            src/publishers/tiktok.py
+
+          echo "Syntaxe Python : OK"
+
+      # -------------------------------------------------
+      # 5. Environnement Chatterbox séparé
+      # -------------------------------------------------
+
+      - name: Install Chatterbox voice environment
+        timeout-minutes: 30
+        run: |
+          set -e
+
+          python -m venv .venv-voice
+
+          .venv-voice/bin/python -m pip install \
+            --upgrade pip setuptools wheel
+
+          .venv-voice/bin/python -m pip install \
+            chatterbox-tts \
+            --progress-bar off
+
+          .venv-voice/bin/python -c \
+            "from chatterbox.mtl_tts import ChatterboxMultilingualTTS; print('Chatterbox import OK')"
+
+      # -------------------------------------------------
+      # 6. Configuration et secrets
+      # -------------------------------------------------
+
+      - name: Run video pipeline
+        timeout-minutes: 90
+
+        env:
+          # Configuration générale
+          PUBLICATION: ${{ vars.PUBLICATION || 'false' }}
+          RESPECT_DEURE: ${{ vars.RESPECT_DEURE || 'true' }}
+          LG_VOIX: ${{ vars.LG_VOIX || 'fr' }}
+          TIMEZONE: Africa/Casablanca
+
+          # Python Chatterbox
+          VOICE_PYTHON: ${{ github.workspace }}/.venv-voice/bin/python
+          VOICE_REFERENCE_AUDIO_B64: ${{ secrets.VOICE_REFERENCE_AUDIO_B64 }}
+          ALLOW_SOURCE_VOICE_CLONING: ${{ vars.ALLOW_SOURCE_VOICE_CLONING || 'false' }}
+
+          # Transcription
+          WHISPER_MODEL: small
+
+          # Cloudflare R2
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+
+          # YouTube
+          ID_CLIENT_FB: ${{ secrets.ID_CLIENT_FB }}
+          CODE_SECRET_DU_CLIENT_FB: ${{ secrets.CODE_SECRET_DU_CLIENT_FB }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_ENABLED: ${{ vars.YOUTUBE_ENABLED || '0' }}
+          YOUTUBE_PRIVACY: ${{ vars.YOUTUBE_PRIVACY || 'public' }}
+
+          # Facebook
+          PAGE_ID: ${{ secrets.PAGE_ID_MONEY_IMPAC }}
+          PAGE_ACCESS_TOKEN: ${{ secrets.PAGE_ACCESS_TOKEN_MONEY_IMPAC }}
+          FACEBOOK_ENABLED: ${{ vars.FACEBOOK_ENABLED || '0' }}
+          GRAPH_VERSION: v26.0
+
+          # TikTok
+          TIKTOK_SESSION_B64: ${{ secrets.TIKTOK_SESSION_B64 }}
+          TIKTOK_ENABLED: ${{ vars.TIKTOK_ENABLED || '0' }}
+          TIKTOK_HEADLESS: "1"
+          TIKTOK_UPLOAD_TIMEOUT: "600"
+
+        run: |
+          set -euo pipefail
+
+          echo "======================================"
+          echo "       META VIDEO PIPELINE"
+          echo "======================================"
+
+          echo "Langue : $LG_VOIX"
+          echo "Publication : $PUBLICATION"
+          echo "Respect horaires : $RESPECT_DEURE"
+
+          python --version
+          ffmpeg -version | head -n 1
+
+          python -u -m src.main
+
+      # -------------------------------------------------
+      # 7. Sauvegarde du seul historique vidéo
+      # -------------------------------------------------
+
+      - name: Save video history
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          FILE="historique_videos.json"
+
+          if [ ! -f "$FILE" ]; then
+            echo "[]" > "$FILE"
+          fi
+
+          python -m json.tool "$FILE" > /dev/null
+
+          git config user.name "github-actions[bot]"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -- "$FILE"
+
+          if git diff --cached --quiet; then
+            echo "Aucune modification de l'historique."
+            exit 0
+          fi
+
+          git commit -m "Update video processing history [skip ci]"
+
+          git pull --rebase origin "$GITHUB_REF_NAME"
+
+          git push origin "HEAD:$GITHUB_REF_NAME"
+
+          echo "Historique vidéo sauvegardé."

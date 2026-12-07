@@ -1,0 +1,37 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Sessions et identifiants
+tiktok_session.json
+tiktok_session_b64.txt
+data_tiktok/
+
+# Médias et fichiers temporaires
+temp_processing/
+tmp/
+temp/
+downloads/
+frames/
+output/
+*.part
+*.log
+*.mp4
+*.mov
+*.avi
+*.mkv
+
+# Ne pas ignorer l'historique JSON du projet
+!historique_videos.json

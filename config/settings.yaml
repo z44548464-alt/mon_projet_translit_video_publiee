@@ -1,0 +1,58 @@
+project:
+  name: "meta-video-pipeline"
+  timezone: "Africa/Casablanca"
+
+sources:
+  youtube_channels:
+    - name: "SciePro"
+      url: "https://www.youtube.com/@SciePro"
+      enabled: true
+
+  max_videos_per_run: 1
+  minimum_duration_seconds: 15
+  maximum_duration_seconds: 600
+
+video:
+  output_format: "mp4"
+  video_codec: "libx264"
+  audio_codec: "aac"
+  resolution: "1080x1920"
+  aspect_ratio: "9:16"
+  fps: 30
+
+voice:
+  default_language: "fr"
+  supported_languages:
+    - "en"
+    - "fr"
+    - "es"
+    - "ar"
+
+schedule:
+  # Fenêtres horaires en heure locale Africa/Casablanca.
+  # À adapter à tes horaires de publication.
+  windows:
+    - start: "09:00"
+      end: "22:00"
+
+storage:
+  provider: "cloudflare_r2"
+  original_key: "video_pas_traite.mp4"
+  processed_key: "video_traite.mp4"
+  # Aucun autre objet ne doit être envoyé dans le bucket.
+
+publication:
+  enabled_by_default: false
+  platforms:
+    youtube: true
+    facebook: true
+    tiktok: true
+    instagram: false
+
+history:
+  file: "historique_videos.json"
+  max_entries: 10000
+
+processing:
+  use_temporary_directory: true
+  delete_temporary_files: true

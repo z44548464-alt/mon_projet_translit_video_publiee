@@ -1,0 +1,41 @@
+cat > .gitignore <<'EOF'
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Fichiers temporaires
+tmp/
+temp/
+temp_processing/
+downloads/
+frames/
+*.part
+*.log
+
+# Vidéos : ne jamais les stocker dans GitHub
+*.mp4
+*.mov
+*.avi
+*.mkv
+
+# Sessions et identifiants
+tiktok_session.json
+tiktok_session_b64.txt
+data_tiktok/
+
+# Résultats locaux
+output/
+EOF

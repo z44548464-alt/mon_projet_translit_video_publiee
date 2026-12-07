@@ -1,0 +1,29 @@
+# Configuration
+PyYAML>=6.0,<7
+python-dotenv>=1.0,<2
+
+# Téléchargement et stockage
+yt-dlp>=2025.1.0
+boto3>=1.35,<2
+requests>=2.32,<3
+
+# YouTube Data API
+google-api-python-client>=2.150,<3
+google-auth>=2.35,<3
+google-auth-oauthlib>=1.2,<2
+google-auth-httplib2>=0.2,<1
+
+# Publication TikTok par Selenium
+selenium>=4.25,<5
+undetected-chromedriver>=3.5,<4
+
+# Traitement multimédia
+ffmpeg-python>=0.2,<1
+Pillow>=10,<12
+
+# Tests
+pytest>=8,<9
+faster-whisper>=1.1,<2
+demucs>=4.0.1,<5
+transformers>=4.45,<6
+sentencepiece>=0.2,<1
