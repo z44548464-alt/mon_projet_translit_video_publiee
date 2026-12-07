@@ -21,7 +21,7 @@ env:
 jobs:
   process-video:
     name: Process and publish video
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 120
 
     steps:
