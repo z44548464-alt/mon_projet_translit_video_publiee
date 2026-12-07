@@ -59,7 +59,7 @@ jobs:
             ffmpeg \
             fonts-dejavu-core \
             fonts-noto-core \
-            fonts-noto-naskh-arabic \
+            fonts-noto \
             libraqm0 \
             libfribidi0 \
             libharfbuzz0b \
