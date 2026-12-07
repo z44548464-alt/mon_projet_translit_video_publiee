@@ -13,7 +13,7 @@ from src.logger import logger
 from src.planner import is_allowed_now
 from src.selector import select_video
 from src.downloader import download_video
-from src.storage_r2 import R2Storage
+from src.storage_cloudinary import CloudinaryStorage
 from src.video_analyzer import VideoAnalyzer
 from src.video_processor import VideoProcessor
 from src.audio_extractor import AudioExtractor
@@ -162,7 +162,7 @@ def process_one_video(
     log(f"LANGUE CIBLE : {config.lg_voix}")
     log("=" * 65)
 
-    storage = R2Storage()
+    storage = CloudinaryStorage()
 
     with tempfile.TemporaryDirectory(
         prefix="meta_video_pipeline_"
