@@ -56,20 +56,6 @@ class AppConfig:
     youtube_channels: list[dict[str, Any]]
     timezone: str
 
-    r2_account_id: str
-    r2_access_key_id: str
-    r2_secret_access_key: str
-    r2_bucket_name: str
-
-    @property
-    def r2_endpoint_url(self) -> str:
-        if not self.r2_account_id:
-            return ""
-
-        return (
-            f"https://{self.r2_account_id}.r2.cloudflarestorage.com"
-        )
-
     @property
     def original_video_key(self) -> str:
         return self.settings["storage"]["original_key"]
@@ -91,24 +77,7 @@ class AppConfig:
             if channel.get("enabled", True)
         ]
 
-    def validate_r2(self) -> None:
-        missing = []
-
-        if not self.r2_account_id:
-            missing.append("R2_ACCOUNT_ID")
-        if not self.r2_access_key_id:
-            missing.append("R2_ACCESS_KEY_ID")
-        if not self.r2_secret_access_key:
-            missing.append("R2_SECRET_ACCESS_KEY")
-        if not self.r2_bucket_name:
-            missing.append("R2_BUCKET_NAME")
-
-        if missing:
-            raise RuntimeError(
-                "Configuration R2 incomplète : " + ", ".join(missing)
-            )
-
-
+    
 def load_config() -> AppConfig:
     settings = read_yaml()
 
