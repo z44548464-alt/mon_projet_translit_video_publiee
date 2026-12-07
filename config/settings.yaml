@@ -36,10 +36,11 @@ schedule:
       end: "22:00"
 
 storage:
-  provider: "cloudflare_r2"
+  provider: "cloudinary"
   original_key: "video_pas_traite.mp4"
   processed_key: "video_traite.mp4"
-  # Aucun autre objet ne doit être envoyé dans le bucket.
+  folder: "meta-video-pipeline"
+  overwrite: true
 
 publication:
   enabled_by_default: false
