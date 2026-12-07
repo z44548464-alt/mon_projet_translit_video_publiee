@@ -17,6 +17,7 @@ load_dotenv(ROOT_DIR / ".env")
 
 def env_bool(name: str, default: bool) -> bool:
     value = os.getenv(name)
+
     if value is None:
         return default
 
@@ -28,18 +29,24 @@ def env_bool(name: str, default: bool) -> bool:
     if value in {"0", "false", "no", "non", "off"}:
         return False
 
-    raise ValueError(f"Valeur booléenne invalide pour {name}: {value}")
+    raise ValueError(
+        f"Valeur booléenne invalide pour {name}: {value}"
+    )
 
 
 def read_yaml(path: Path = CONFIG_FILE) -> dict[str, Any]:
     if not path.exists():
-        raise FileNotFoundError(f"Configuration introuvable : {path}")
+        raise FileNotFoundError(
+            f"Configuration introuvable : {path}"
+        )
 
     with path.open("r", encoding="utf-8") as file:
         data = yaml.safe_load(file) or {}
 
     if not isinstance(data, dict):
-        raise ValueError("Le fichier settings.yaml doit contenir un objet YAML.")
+        raise ValueError(
+            "Le fichier settings.yaml doit contenir un objet YAML."
+        )
 
     return data
 
@@ -77,20 +84,25 @@ class AppConfig:
             if channel.get("enabled", True)
         ]
 
-    
+
 def load_config() -> AppConfig:
     settings = read_yaml()
 
     sources = settings.get("sources", {})
     voice = settings.get("voice", {})
     project = settings.get("project", {})
+    storage = settings.get("storage", {})
 
     channels = sources.get("youtube_channels", [])
+
     if not isinstance(channels, list):
-        raise ValueError("sources.youtube_channels doit être une liste.")
+        raise ValueError(
+            "sources.youtube_channels doit être une liste."
+        )
 
     supported_languages = voice.get(
-        "supported_languages", ["en", "fr", "es", "ar"]
+        "supported_languages",
+        ["en", "fr", "es", "ar"]
     )
 
     language = os.getenv(
@@ -104,12 +116,20 @@ def load_config() -> AppConfig:
             f"Langues autorisées : {supported_languages}"
         )
 
-    storage = settings.get("storage", {})
-    if storage.get("original_key") != "video_pas_traite.mp4":
-        raise ValueError("La clé R2 originale doit être video_pas_traite.mp4.")
+    original_key = storage.get("original_key")
+    processed_key = storage.get("processed_key")
 
-    if storage.get("processed_key") != "video_traite.mp4":
-        raise ValueError("La clé R2 finale doit être video_traite.mp4.")
+    if original_key != "video_pas_traite.mp4":
+        raise ValueError(
+            "Le nom de la vidéo originale doit être "
+            "video_pas_traite.mp4."
+        )
+
+    if processed_key != "video_traite.mp4":
+        raise ValueError(
+            "Le nom de la vidéo finale doit être "
+            "video_traite.mp4."
+        )
 
     publication_default = settings.get(
         "publication", {}
@@ -118,20 +138,25 @@ def load_config() -> AppConfig:
     return AppConfig(
         root_dir=ROOT_DIR,
         settings=settings,
-        publication=env_bool("PUBLICATION", publication_default),
-        respect_deure=env_bool("RESPECT_DEURE", True),
+
+        publication=env_bool(
+            "PUBLICATION",
+            publication_default
+        ),
+
+        respect_deure=env_bool(
+            "RESPECT_DEURE",
+            True
+        ),
+
         lg_voix=language,
+
         youtube_channels=channels,
+
         timezone=os.getenv(
             "TIMEZONE",
             project.get("timezone", "Africa/Casablanca")
         ),
-        r2_account_id=os.getenv("R2_ACCOUNT_ID", "").strip(),
-        r2_access_key_id=os.getenv("R2_ACCESS_KEY_ID", "").strip(),
-        r2_secret_access_key=os.getenv(
-            "R2_SECRET_ACCESS_KEY", ""
-        ).strip(),
-        r2_bucket_name=os.getenv("R2_BUCKET_NAME", "").strip(),
     )
 
 
