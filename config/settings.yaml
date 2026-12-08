@@ -20,6 +20,18 @@ video:
   aspect_ratio: "9:16"
   fps: 30
 
+audio:
+  # Niveau de diffusion conseillé pour les plateformes vidéo généralistes.
+  target_integrated_lufs: -16.0
+  true_peak_limit_dbtp: -1.5
+  loudness_range_lu: 11.0
+  loudness_tolerance_lu: 1.0
+  true_peak_tolerance_db: 0.2
+  background_music_volume: 0.25
+  segment_target_rms_dbfs: -24.0
+  max_segment_gain_db: 6.0
+  max_tts_speedup: 1.20
+
 voice:
   default_language: "fr"
   supported_languages:
