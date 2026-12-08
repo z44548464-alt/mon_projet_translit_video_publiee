@@ -67,3 +67,54 @@ def test_save_translation(tmp_path):
 
     assert output.exists()
     assert "Hello" in output.read_text(encoding="utf-8")
+
+
+def test_context_translation_groups_neighboring_segments(monkeypatch):
+    translator = Translator(target_language="fr", context_segments=3)
+    seen_batches = []
+
+    def fake_translate(texts):
+        seen_batches.extend(texts)
+        return ["Le système nerveux transmet les signaux."]
+
+    monkeypatch.setattr(translator, "_translate_batch", fake_translate)
+    source = {
+        "duration": 6.0,
+        "segments": [
+            {"id": "a", "start": 0.0, "end": 1.0, "text": "The nervous system"},
+            {"id": "b", "start": 1.1, "end": 2.0, "text": "transmits signals"},
+        ],
+    }
+
+    result = translator.translate(source)
+
+    assert seen_batches == ["The nervous system transmits signals"]
+    assert result["source_segment_count"] == 2
+    assert result["segments"][0]["source_segment_ids"] == ["a", "b"]
+    assert result["segments"][0]["source_segment_count"] == 2
+
+
+def test_translation_fails_when_model_drops_a_context_result(monkeypatch):
+    translator = Translator(target_language="fr", context_segments=1)
+    monkeypatch.setattr(translator, "_translate_batch", lambda texts: [])
+    source = {
+        "segments": [
+            {"start": 0.0, "end": 1.0, "text": "The heart"},
+            {"start": 2.0, "end": 3.0, "text": "pumps blood"},
+        ]
+    }
+
+    with pytest.raises(RuntimeError, match="nombre de résultats inattendu"):
+        translator.translate(source)
+
+
+def test_translation_rejects_duplicate_source_ids():
+    translator = Translator(target_language="en")
+    source = {
+        "segments": [
+            {"id": "same", "start": 0.0, "end": 1.0, "text": "First"},
+            {"id": "same", "start": 1.0, "end": 2.0, "text": "Second"},
+        ]
+    }
+    with pytest.raises(ValueError, match="dupliqué"):
+        translator.translate(source)
