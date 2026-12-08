@@ -18,9 +18,7 @@ def _configure_cloudinary() -> None:
 
     if not all((cloud_name, api_key, api_secret)):
         raise RuntimeError(
-            "Configuration Cloudinary incomplète. "
-            "Vérifie CLOUDINARY_CLOUD_NAME, "
-            "CLOUDINARY_API_KEY et CLOUDINARY_API_SECRET."
+            "Configuration Cloudinary incomplète."
         )
 
     cloudinary.config(
@@ -33,8 +31,8 @@ def _configure_cloudinary() -> None:
 
 def select_random_video() -> dict:
     """
-    Sélectionne aléatoirement une vidéo MP4 dans le dossier
-    Cloudinary videos/.
+    Sélection aléatoire d'une vidéo MP4 dans
+    le véritable dossier Cloudinary videos/.
     """
 
     _configure_cloudinary()
@@ -42,22 +40,29 @@ def select_random_video() -> dict:
     resources = []
     next_cursor = None
 
-    logger.info("Recherche des vidéos MP4 dans Cloudinary/videos/")
+    logger.info(
+        "Recherche des vidéos dans le dossier Cloudinary : videos"
+    )
 
     while True:
-        options = {
-            "resource_type": "video",
-            "type": "upload",
-            "prefix": "videos/",
-            "max_results": 500,
-        }
+        options = {"max_results": 500}
 
         if next_cursor:
             options["next_cursor"] = next_cursor
 
-        response = cloudinary.api.resources(**options)
+        response = cloudinary.api.resources_by_asset_folder(
+            "videos",
+            **options,
+        )
 
         for item in response.get("resources", []):
+
+            if item.get("resource_type") != "video":
+                continue
+
+            if item.get("type") != "upload":
+                continue
+
             if item.get("format", "").lower() != "mp4":
                 continue
 
@@ -73,14 +78,21 @@ def select_random_video() -> dict:
 
     if not resources:
         raise RuntimeError(
-            "Aucune vidéo MP4 trouvée dans Cloudinary/videos/. "
-            "Ajoute au moins une vidéo MP4 dans ce dossier."
+            "Aucune vidéo MP4 trouvée dans le dossier Cloudinary/videos. "
+            "Vérifie que tes vidéos sont des ressources upload de type video."
         )
 
     selected = random.choice(resources)
 
     public_id = selected["public_id"]
-    filename = PurePosixPath(public_id).name
+
+    filename = (
+        selected.get("display_name")
+        or selected.get("filename")
+        or PurePosixPath(public_id).name
+    )
+
+    filename = Path(filename).stem
 
     title = filename.replace("_", " ").strip()
 
@@ -90,22 +102,19 @@ def select_random_video() -> dict:
     video = {
         "video_id": public_id,
         "title": title,
-        "filename": filename,
+        "filename": filename + ".mp4",
         "url": selected["secure_url"],
         "channel_name": "Cloudinary",
         "source": "cloudinary",
     }
 
-    logger.info("Vidéo sélectionnée aléatoirement : %s", filename)
+    logger.info("Vidéo sélectionnée : %s", filename)
+    logger.info("Public ID : %s", public_id)
 
     return video
 
 
 def download_video(video: dict, destination_dir: Path) -> Path:
-    """
-    Télécharge la vidéo sélectionnée depuis Cloudinary.
-    Le fichier local conserve le nom fixe video_pas_traite.mp4.
-    """
 
     if not video.get("url"):
         raise ValueError("URL Cloudinary absente.")
@@ -118,7 +127,7 @@ def download_video(video: dict, destination_dir: Path) -> Path:
         old.unlink()
 
     logger.info(
-        "Téléchargement Cloudinary : %s",
+        "Téléchargement depuis Cloudinary : %s",
         video.get("filename", video["video_id"]),
     )
 
@@ -148,7 +157,7 @@ def download_video(video: dict, destination_dir: Path) -> Path:
         )
 
     logger.info(
-        "Vidéo téléchargée : %s (%d octets)",
+        "Téléchargement terminé : %s (%d octets)",
         output.name,
         output.stat().st_size,
     )
