@@ -118,3 +118,60 @@ def test_translation_rejects_duplicate_source_ids():
     }
     with pytest.raises(ValueError, match="dupliqué"):
         translator.translate(source)
+
+
+def test_translator_rejects_blank_whisper_segment():
+    translator = Translator(target_language="en")
+    with pytest.raises(ValueError, match="segment Whisper 2 est vide"):
+        translator.translate({
+            "duration": 3.0,
+            "segments": [
+                {"id": "one", "start": 0.0, "end": 1.0, "text": "First sentence"},
+                {"id": "two", "start": 1.0, "end": 2.0, "text": "  "},
+            ],
+        })
+
+
+def test_translation_units_have_stable_unique_ids(monkeypatch):
+    translator = Translator(target_language="fr", context_segments=1)
+    monkeypatch.setattr(translator, "_translate_batch", lambda texts: ["Un.", "Deux."])
+    result = translator.translate({
+        "duration": 4.0,
+        "segments": [
+            {"id": "whisper-1", "start": 0.0, "end": 1.0, "text": "One"},
+            {"id": "whisper-2", "start": 2.0, "end": 3.0, "text": "Two"},
+        ],
+    })
+    assert [item["segment_id"] for item in result["segments"]] == [
+        "translation-000001", "translation-000002"
+    ]
+    assert [item["source_segment_ids"] for item in result["segments"]] == [
+        ["whisper-1"], ["whisper-2"]
+    ]
+
+
+def test_french_glossary_contains_anatomical_terms():
+    translator = Translator(target_language="fr")
+    assert translator._glossary["femur"]["preferred"] == "fémur"
+    assert translator._glossary["sciatic nerve"]["preferred"] == "nerf sciatique"
+    assert translator._glossary["hamstrings"]["preferred"] == "ischio-jambiers"
+
+
+def test_translator_preserves_whisper_word_level_timestamps(monkeypatch):
+    translator = Translator(target_language="fr", context_segments=1)
+    monkeypatch.setattr(translator, "_translate_batch", lambda texts: ["Le nerf sciatique."])
+    result = translator.translate({
+        "duration": 2.0,
+        "segments": [{
+            "id": "whisper-1", "start": 0.0, "end": 1.5, "text": "The sciatic nerve",
+            "words": [
+                {"start": 0.1, "end": 0.5, "text": "The"},
+                {"start": 0.5, "end": 1.0, "text": "sciatic"},
+                {"start": 1.0, "end": 1.4, "text": "nerve"},
+            ],
+        }],
+    })
+    unit = result["segments"][0]
+    assert unit["word_alignment_available"] is True
+    assert len(unit["source_words"]) == 3
+    assert unit["source_words"][-1]["end"] == 1.4
