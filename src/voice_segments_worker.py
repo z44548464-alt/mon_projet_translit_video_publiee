@@ -42,8 +42,8 @@ def _write_tensor_wav(path: Path, wav, sample_rate: int, codec: str = "pcm_f32le
 
 def speed_up(wav, sr: int, factor: float):
     """Speed up a clip without changing pitch; caller bounds the factor."""
-    if factor < 1.0 or factor > 2.0:
-        raise ValueError(f"Facteur atempo hors limites : {factor:.3f}")
+    if not math.isfinite(factor) or factor < 1.0 or factor > 2.0:
+        raise ValueError(f"Facteur atempo hors limites : {factor!r}")
     import torchaudio
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -52,7 +52,7 @@ def speed_up(wav, sr: int, factor: float):
         try:
             subprocess.run(
                 ["ffmpeg", "-y", "-v", "error", "-i", str(src),
-                 "-filter:a", f"atempo={factor:.6f}", "-c:a", "pcm_f32le", str(dst)],
+                 "-filter:a", f"atempo={factor:.8f}", "-c:a", "pcm_f32le", str(dst)],
                 check=True, capture_output=True, text=True,
             )
         except FileNotFoundError as exc:
@@ -61,6 +61,80 @@ def speed_up(wav, sr: int, factor: float):
             raise RuntimeError(f"Échec atempo : {(exc.stderr or str(exc))[-1500:]}") from exc
         result, _ = torchaudio.load(str(dst))
     return result
+
+
+def fit_clip_to_slot(wav, sr: int, slot_samples: int, max_speedup: float):
+    """Fit a complete TTS waveform into its slot without truncating samples.
+
+    FFmpeg's atempo output length is sample-quantized and can differ slightly
+    from the ideal duration. Re-measure each result and, when budget remains,
+    apply a small additional pitch-preserving stretch. The *measured total*
+    speed-up is capped; if the cap is insufficient, fail explicitly.
+    """
+    if sr <= 0 or slot_samples <= 0:
+        raise ValueError("Fréquence ou fenêtre audio invalide pour la synchronisation.")
+    if not math.isfinite(max_speedup) or not 1.0 <= max_speedup <= 1.5:
+        raise ValueError("max_speedup doit être compris entre 1.0 et 1.5.")
+
+    original_samples = int(wav.shape[-1])
+    if original_samples <= 0:
+        raise ValueError("Le segment TTS ne contient aucun échantillon.")
+    if original_samples <= slot_samples:
+        return wav, 1.0
+
+    theoretical_speedup = original_samples / slot_samples
+    # A tiny numerical tolerance is allowed only for comparison; no samples
+    # are removed and the actual ending must still be inside the slot.
+    if theoretical_speedup > max_speedup + 1e-9:
+        raise RuntimeError(
+            "Segment TTS trop long pour son créneau : "
+            f"{original_samples / sr:.3f}s pour {slot_samples / sr:.3f}s, "
+            f"facteur minimal {theoretical_speedup:.3f} > maximum {max_speedup:.3f}. "
+            "Production arrêtée sans couper de mot ni écraser le segment suivant."
+        )
+
+    result = wav
+    # Re-measure after every atempo pass. A single theoretical pass is not
+    # enough because atempo can return a duration a few samples over target.
+    for _attempt in range(5):
+        current_samples = int(result.shape[-1])
+        if current_samples <= slot_samples:
+            measured_speedup = original_samples / current_samples
+            if measured_speedup > max_speedup + 1e-6:
+                raise RuntimeError(
+                    "L'ajustement temporel dépasserait la vitesse maximale autorisée "
+                    f"({measured_speedup:.3f}x > {max_speedup:.3f}x)."
+                )
+            return result, measured_speedup
+
+        measured_speedup = original_samples / current_samples
+        remaining_budget = max_speedup / measured_speedup
+        if remaining_budget <= 1.0 + 1e-7:
+            break
+
+        needed_factor = current_samples / slot_samples
+        # Small margin compensates for atempo's sample/block rounding. It is
+        # bounded by the remaining total speed-up budget.
+        requested_factor = min(remaining_budget, needed_factor * 1.01)
+        if requested_factor <= 1.0 + 1e-7:
+            break
+        previous_samples = current_samples
+        result = speed_up(result, sr, requested_factor)
+        if int(result.shape[-1]) >= previous_samples:
+            break
+
+    final_samples = int(result.shape[-1])
+    final_duration = final_samples / sr
+    slot_duration = slot_samples / sr
+    effective_speedup = original_samples / max(final_samples, 1)
+    raise RuntimeError(
+        "L'ajustement temporel FFmpeg n'a pas tenu dans le créneau "
+        f"après {5} tentatives pour le segment : {final_duration:.4f}s générées, "
+        f"{slot_duration:.4f}s disponibles (vitesse mesurée "
+        f"{effective_speedup:.3f}x / maximum {max_speedup:.3f}x). "
+        "Aucun échantillon n'a été tronqué. Augmente le créneau ou ajuste "
+        "TTS_MAX_SPEEDUP si la diction reste intelligible."
+    )
 
 
 def _validate_segments(segments: list[dict], duration: float) -> list[dict]:
@@ -239,20 +313,22 @@ def main():
             raise RuntimeError(f"Fenêtre temporelle vide pour le segment {segment['segment_id']}.")
 
         clip_duration = wav.shape[1] / sr
-        slot_duration = (slot_end_sample - start_sample) / sr
-        if clip_duration > slot_duration:
-            required_speed = clip_duration / slot_duration
-            if required_speed > max_speedup:
-                raise RuntimeError(
-                    f"Segment {segment['segment_id']} trop long pour son créneau "
-                    f"({clip_duration:.2f}s pour {slot_duration:.2f}s, facteur "
-                    f"{required_speed:.2f} > {max_speedup:.2f}). Production arrêtée "
-                    "sans couper de mot ni écraser le segment suivant."
+        slot_samples = slot_end_sample - start_sample
+        slot_duration = slot_samples / sr
+        measured_speedup = 1.0
+        if wav.shape[1] > slot_samples:
+            try:
+                wav, measured_speedup = fit_clip_to_slot(
+                    wav, sr, slot_samples=slot_samples, max_speedup=max_speedup,
                 )
-            wav = speed_up(wav, sr, required_speed)
+            except RuntimeError as exc:
+                raise RuntimeError(f"{segment['segment_id']} : {exc}") from exc
             clip_duration = wav.shape[1] / sr
-            if clip_duration > slot_duration + (1.0 / sr):
-                raise RuntimeError(f"L'ajustement temporel n'a pas tenu dans le créneau de {segment['segment_id']}.")
+        if wav.shape[1] > slot_samples:
+            raise RuntimeError(
+                f"{segment['segment_id']} : durée finale {clip_duration:.4f}s "
+                f"supérieure au créneau {slot_duration:.4f}s; aucune troncature autorisée."
+            )
 
         fade_samples = min(round(0.008 * sr), max(0, wav.shape[1] // 4))
         if fade_samples > 0:
@@ -294,6 +370,7 @@ def main():
             "audio_file": str(clip_path),
             "sample_rate": sr,
             "sample_count": int(wav.shape[1]),
+            "measured_speedup_factor": measured_speedup,
             "segment_gain_db": gain_db,
             "rms_before_normalization": original_rms,
             "rms_after_normalization": rms_after_normalization,
