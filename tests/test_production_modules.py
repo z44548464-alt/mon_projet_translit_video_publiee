@@ -35,14 +35,27 @@ def test_subtitle_generation(tmp_path):
     assert "Bonjour" in output.read_text(encoding="utf-8-sig")
 
 
-def test_video_editor_configuration():
+def test_video_editor_does_not_force_output_format():
     editor = VideoEditor()
 
-    assert editor.width == 1080
-    assert editor.height == 1920
-    assert editor.fps == 30
+    assert editor.width is None
+    assert editor.height is None
+    assert editor.fps is None
 
 
 def test_voice_generator_rejects_language():
     with pytest.raises(ValueError):
         VoiceGenerator(language="de")
+
+
+def test_video_editor_rejects_burned_subtitle_input(tmp_path):
+    video = tmp_path / "input.mp4"
+    voice = tmp_path / "voice.wav"
+    subtitle = tmp_path / "captions.srt"
+    output = tmp_path / "output.mp4"
+    video.write_bytes(b"not a real video")
+    voice.write_bytes(b"not a real audio")
+    subtitle.write_text("1\\n00:00:00,000 --> 00:00:01,000\\nText\\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="sous-titres incrustés sont désactivés"):
+        VideoEditor().render(video, voice, output, subtitle_path=subtitle)
