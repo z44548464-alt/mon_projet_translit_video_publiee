@@ -1,4 +1,3 @@
-
 name: Meta Video Pipeline
 
 on:
@@ -107,83 +106,110 @@ jobs:
             --index-url https://download.pytorch.org/whl/cpu \
             --progress-bar off
 
+          # Compile tout le code applicatif et les scripts racine.
+          python -m compileall -q src tests
           python -m py_compile \
-            src/main.py \
-            src/config.py \
-            src/history.py \
-            src/planner.py \
-            src/selector.py \
-            src/downloader.py \
-            src/storage_cloudinary.py \
-            src/video_analyzer.py \
-            src/video_processor.py \
-            src/audio_extractor.py \
-            src/transcriber.py \
-            src/translator.py \
-            src/voice_generator.py \
-            src/subtitle_generator.py \
-            src/video_editor.py \
-            src/audio_synchronizer.py \
-            src/video_quality.py \
-            src/publishers/manager.py \
-            src/publishers/facebook.py \
-            src/publishers/tiktok.py
+            Agnet_fb_money_impact_3.py \
+            publie_video_tiktok_2.py \
+            publie_video_youtub.py \
+            video_reel.py
 
-          echo "Syntaxe Python : OK"
+          python -m pip check
+          echo "Syntaxe et dépendances Python principales : OK"
 
       # -------------------------------------------------
       # 5. Environnement Chatterbox séparé
       # -------------------------------------------------
 
-      - name: Install Chatterbox voice environment
-        timeout-minutes: 35
+      - name: Install and smoke-test Chatterbox V3 voice environment
+        timeout-minutes: 55
+        shell: bash
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           set -euo pipefail
 
-          # Création de l'environnement isolé.
           python -m venv .venv-voice
+          VOICE_PY="${GITHUB_WORKSPACE}/.venv-voice/bin/python"
 
-          # Mise à jour des outils d'installation.
-          .venv-voice/bin/python -m pip install \
-            --upgrade pip wheel \
-            --progress-bar off
+          "$VOICE_PY" -m pip install --upgrade pip wheel --progress-bar off
 
-          # Version Chatterbox connue et compatible
-          # avec l'API utilisée dans voice_worker.py.
-          .venv-voice/bin/python -m pip install \
-            "chatterbox-tts==0.1.7" \
-            --progress-bar off
-
-          # Correctif Perth :
-          # pkg_resources est encore requis par
-          # resemble-perth 1.0.1.
-          .venv-voice/bin/python -m pip install \
+          # Perth 1.0.1 sur PyPI utilise pkg_resources, retiré des versions
+          # récentes de setuptools. Garder temporairement une version sûre.
+          "$VOICE_PY" -m pip install \
             "setuptools==80.9.0" \
             --progress-bar off
 
-          # Vérification de setuptools.
-          .venv-voice/bin/python -c \
-            "import setuptools; print('Setuptools:', setuptools.__version__)"
+          # Installer Chatterbox depuis le dépôt officiel : sa configuration
+          # utilise Perth depuis GitHub et expose bien le paramètre t3_model.
+          "$VOICE_PY" -m pip install \
+            --no-cache-dir \
+            "git+https://github.com/resemble-ai/chatterbox.git@master" \
+            --progress-bar off
 
-          # Vérification du véritable watermarker Perth.
-          .venv-voice/bin/python -c \
-            "import perth; assert perth.PerthImplicitWatermarker is not None, 'ERREUR: Perth watermarker indisponible'; print('Perth watermarker OK:', perth.PerthImplicitWatermarker)"
+          # Remplacer explicitement tout ancien Perth PyPI par la version
+          # source officielle qui n'utilise plus pkg_resources.
+          "$VOICE_PY" -m pip install \
+            --no-cache-dir \
+            --force-reinstall \
+            --no-deps \
+            "git+https://github.com/resemble-ai/Perth.git@master" \
+            --progress-bar off
 
-          # Vérification de Chatterbox.
-          .venv-voice/bin/python -c \
-            "from chatterbox.mtl_tts import ChatterboxMultilingualTTS; print('Chatterbox import OK')"
+          # Réimposer la version compatible après résolution des dépendances.
+          "$VOICE_PY" -m pip install \
+            "setuptools==80.9.0" \
+            --progress-bar off
 
-          # Vérification de la signature API.
-          .venv-voice/bin/python -c \
-            "import inspect; from chatterbox.mtl_tts import ChatterboxMultilingualTTS as C; print('from_pretrained:', inspect.signature(C.from_pretrained)); print('from_local:', inspect.signature(C.from_local))"
+          # Vérifier la cohérence des paquets avant de télécharger le modèle.
+          "$VOICE_PY" -m pip check
+          "$VOICE_PY" -m pip show chatterbox-tts resemble-perth setuptools
 
-          # Vérification des versions installées.
-          .venv-voice/bin/python -m pip show \
-            chatterbox-tts \
-            resemble-perth \
-            setuptools
+          # Test réel : instancier Chatterbox Multilingual V3 et son vrai
+          # watermarker. Aucun audio utilisateur n'est utilisé ici.
+          "$VOICE_PY" - <<'PY'
+          import inspect
+          from importlib.metadata import version
 
-          echo "Environnement Chatterbox : OK"
+          import perth
+          import torch
+          from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+
+          print("Chatterbox:", version("chatterbox-tts"))
+          print("Perth:", version("resemble-perth"))
+          print("setuptools:", version("setuptools"))
+          print("Perth module:", perth.__file__)
+          print("Perth watermarker:", perth.PerthImplicitWatermarker)
+
+          assert callable(perth.PerthImplicitWatermarker), (
+              "PerthImplicitWatermarker absent ou non appelable. "
+              "Le worker vocal ne doit pas être lancé."
+          )
+
+          signature = inspect.signature(
+              ChatterboxMultilingualTTS.from_pretrained
+          )
+          print("from_pretrained:", signature)
+          assert "t3_model" in signature.parameters, (
+              "La version de Chatterbox installée ne prend pas en charge "
+              "t3_model='v3'. Installation GitHub inattendue."
+          )
+
+          model = ChatterboxMultilingualTTS.from_pretrained(
+              device="cpu",
+              t3_model="v3",
+          )
+
+          assert callable(getattr(model.watermarker, "apply_watermark", None)), (
+              "Chatterbox a chargé un watermarker invalide."
+          )
+
+          print("Chatterbox V3 chargé sur CPU : OK")
+          print("Perth watermarker opérationnel : OK")
+          del model
+          PY
+
+          echo "Environnement vocal Chatterbox V3 validé."
 
       # -------------------------------------------------
       # 6. Configuration et secrets
@@ -203,6 +229,7 @@ jobs:
           VOICE_PYTHON: ${{ github.workspace }}/.venv-voice/bin/python
           VOICE_REFERENCE_AUDIO_B64: ${{ secrets.VOICE_REFERENCE_AUDIO_B64 }}
           ALLOW_SOURCE_VOICE_CLONING: ${{ vars.ALLOW_SOURCE_VOICE_CLONING || 'false' }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
 
           # Transcription
           WHISPER_MODEL: small
@@ -247,8 +274,19 @@ jobs:
 
           echo "Vérification de Python Chatterbox..."
 
-          "$VOICE_PYTHON" -c \
-            "import perth; assert perth.PerthImplicitWatermarker is not None; from chatterbox.mtl_tts import ChatterboxMultilingualTTS; print('Chatterbox et Perth : OK')"
+          "$VOICE_PYTHON" - <<'PY'
+          import inspect
+          import perth
+          from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+
+          assert callable(perth.PerthImplicitWatermarker), (
+              "Perth watermarker indisponible dans VOICE_PYTHON."
+          )
+          assert "t3_model" in inspect.signature(
+              ChatterboxMultilingualTTS.from_pretrained
+          ).parameters, "API Chatterbox V3 incorrecte."
+          print("Runtime vocal Chatterbox V3 / Perth : OK")
+          PY
 
           echo "Démarrage du pipeline..."
 
