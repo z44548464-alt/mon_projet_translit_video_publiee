@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 from typing import Any
@@ -96,9 +97,15 @@ class Translator:
             texts,
             return_tensors="pt",
             padding=True,
-            truncation=True,
-            max_length=512,
+            truncation=False,
         )
+        token_count = int(encoded["input_ids"].shape[1])
+        if token_count > 512:
+            raise RuntimeError(
+                "Une unité de traduction dépasse 512 tokens. Le traitement est arrêté "
+                "plutôt que de tronquer silencieusement une partie de la phrase. "
+                "Réduis la taille des unités de contexte ou améliore le découpage ASR."
+            )
         encoded = {key: value.to(self.device) for key, value in encoded.items()}
         with self._torch.inference_mode():
             generated = self._model.generate(
@@ -114,29 +121,66 @@ class Translator:
         if not isinstance(source_segments, list):
             raise ValueError("Le champ segments doit être une liste.")
         result = []
+        seen_ids: set[str] = set()
+        duration_value = transcription.get("duration")
+        duration = float(duration_value) if duration_value not in (None, "") else None
+        if duration is not None and (not math.isfinite(duration) or duration <= 0):
+            raise ValueError("Durée de transcription invalide.")
         for index, segment in enumerate(source_segments):
             if not isinstance(segment, dict):
                 raise ValueError(f"Segment de transcription invalide à l'index {index}.")
             text = str(segment.get("text", "")).strip()
             if not text:
-                continue
+                raise ValueError(
+                    f"Le segment Whisper {index + 1} est vide : couverture stricte impossible."
+                )
             try:
                 start = float(segment["start"])
                 end = float(segment["end"])
             except (KeyError, TypeError, ValueError) as exc:
                 raise ValueError(f"Horodatage invalide pour le segment {index}.") from exc
-            if start < 0 or end <= start:
+            if not math.isfinite(start) or not math.isfinite(end) or start < 0 or end <= start:
                 raise ValueError(f"Intervalle temporel invalide pour le segment {index}.")
-            segment_id = str(segment.get("id") or f"source-{index + 1}")
+            if duration is not None and end > duration + 0.05:
+                raise ValueError(
+                    f"Le segment Whisper {index + 1} dépasse la durée de l'audio "
+                    f"({end:.3f}s > {duration:.3f}s)."
+                )
+            segment_id = str(segment.get("id") or f"source-{index + 1}").strip()
+            if not segment_id:
+                raise ValueError(f"Identifiant absent pour le segment source {index + 1}.")
             if result and start < result[-1]["start"]:
                 raise ValueError("Les segments sources ne sont pas dans l'ordre chronologique.")
-            if any(item["id"] == segment_id for item in result):
+            if segment_id in seen_ids:
                 raise ValueError(f"Identifiant de segment source dupliqué : {segment_id}.")
+            seen_ids.add(segment_id)
+            source_words = []
+            raw_words = segment.get("words", [])
+            if raw_words is not None and not isinstance(raw_words, list):
+                raise ValueError(f"Alignement mot à mot invalide pour {segment_id}.")
+            for word_index, word in enumerate(raw_words or [], start=1):
+                if not isinstance(word, dict):
+                    raise ValueError(f"Mot aligné invalide dans {segment_id}, position {word_index}.")
+                word_text = str(word.get("text", "")).strip()
+                try:
+                    word_start = float(word["start"])
+                    word_end = float(word["end"])
+                except (KeyError, TypeError, ValueError) as exc:
+                    raise ValueError(f"Horodatage de mot invalide dans {segment_id}.") from exc
+                if not word_text or not math.isfinite(word_start) or not math.isfinite(word_end):
+                    raise ValueError(f"Texte/horodatage de mot invalide dans {segment_id}.")
+                if word_start < start - 0.05 or word_end <= word_start or word_end > end + 0.05:
+                    raise ValueError(f"Alignement de mot hors du segment source {segment_id}.")
+                source_words.append({
+                    "start": word_start, "end": word_end, "text": word_text,
+                    "source_segment_id": segment_id,
+                })
             result.append({
                 "id": segment_id,
                 "start": start,
                 "end": end,
                 "text": text,
+                "words": source_words,
             })
         return result
 
@@ -149,12 +193,24 @@ class Translator:
             nonlocal current, current_chars
             if not current:
                 return
+            unit_index = len(units) + 1
             units.append({
-                "start": current[0]["start"],
-                "end": current[-1]["end"],
+                "segment_id": f"translation-{unit_index:06d}",
+                "start": (
+                    min(word["start"] for item in current for word in item["words"])
+                    if all(item["words"] for item in current)
+                    else min(item["start"] for item in current)
+                ),
+                "end": (
+                    max(word["end"] for item in current for word in item["words"])
+                    if all(item["words"] for item in current)
+                    else max(item["end"] for item in current)
+                ),
                 "text": " ".join(item["text"] for item in current),
                 "source_segment_ids": [item["id"] for item in current],
                 "source_segment_count": len(current),
+                "source_words": [word for item in current for word in item["words"]],
+                "word_alignment_available": all(item["words"] for item in current),
             })
             current = []
             current_chars = 0
@@ -179,7 +235,8 @@ class Translator:
         normalized = translated_text
         source_lower = source_text.casefold()
         for english_term, definition in self._glossary.items():
-            if english_term.casefold() not in source_lower or not isinstance(definition, dict):
+            source_term_pattern = rf"(?<!\w){re.escape(english_term.casefold())}(?!\w)"
+            if not re.search(source_term_pattern, source_lower) or not isinstance(definition, dict):
                 continue
             preferred = str(definition.get("preferred", "")).strip()
             if not preferred:
@@ -204,12 +261,15 @@ class Translator:
             passthrough = []
             for segment in source_segments:
                 passthrough.append({
+                    "segment_id": f"translation-{len(passthrough) + 1:06d}",
                     "start": segment["start"],
                     "end": segment["end"],
                     "text": segment["text"],
                     "words": [],
                     "source_segment_ids": [segment["id"]],
                     "source_segment_count": 1,
+                    "source_words": segment["words"],
+                    "word_alignment_available": bool(segment["words"]),
                 })
             return {
                 **transcription,
@@ -238,8 +298,8 @@ class Translator:
 
         translated_segments = []
         covered_ids: list[str] = []
-        for unit, translated in zip(units, translated_texts):
-            translated = str(translated or "").strip()
+        for index, unit in enumerate(units):
+            translated = str(translated_texts[index] or "").strip()
             if not translated:
                 raise RuntimeError(
                     "Une unité parlée a reçu une traduction vide : "
@@ -248,12 +308,15 @@ class Translator:
             translated = self._normalize_glossary(unit["text"], translated)
             covered_ids.extend(unit["source_segment_ids"])
             translated_segments.append({
+                "segment_id": unit["segment_id"],
                 "start": unit["start"],
                 "end": unit["end"],
                 "text": translated,
                 "words": [],
                 "source_segment_ids": unit["source_segment_ids"],
                 "source_segment_count": unit["source_segment_count"],
+                "source_words": unit["source_words"],
+                "word_alignment_available": unit["word_alignment_available"],
             })
 
         expected_ids = [segment["id"] for segment in source_segments]
