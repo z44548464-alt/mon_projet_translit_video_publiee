@@ -1,0 +1,505 @@
+{
+  "fr": {
+    "spinal cord": {
+      "preferred": "moelle épinière",
+      "aliases": [
+        "moelle spinale",
+        "cordon médullaire"
+      ]
+    },
+    "connective tissue": {
+      "preferred": "tissu conjonctif",
+      "aliases": [
+        "tissu connectif"
+      ]
+    },
+    "epithelial tissue": {
+      "preferred": "tissu épithélial",
+      "aliases": [
+        "tissu epithelial"
+      ]
+    },
+    "nervous system": {
+      "preferred": "système nerveux",
+      "aliases": [
+        "systeme nerveux"
+      ]
+    },
+    "blood vessel": {
+      "preferred": "vaisseau sanguin",
+      "aliases": [
+        "vaisseaux de sang"
+      ]
+    },
+    "mitochondria": {
+      "preferred": "mitochondries",
+      "aliases": [
+        "mitochondria"
+      ]
+    },
+    "red blood cell": {
+      "preferred": "globule rouge",
+      "aliases": [
+        "cellule rouge",
+        "hématie"
+      ]
+    },
+    "white blood cell": {
+      "preferred": "globule blanc",
+      "aliases": [
+        "cellule blanche",
+        "leucocyte"
+      ]
+    },
+    "kidney": {
+      "preferred": "rein",
+      "aliases": [
+        "reins"
+      ]
+    },
+    "liver": {
+      "preferred": "foie",
+      "aliases": []
+    },
+    "cartilage": {
+      "preferred": "cartilage",
+      "aliases": []
+    },
+    "inflammation": {
+      "preferred": "inflammation",
+      "aliases": []
+    },
+    "cell membrane": {
+      "preferred": "membrane cellulaire",
+      "aliases": [
+        "membrane de la cellule"
+      ]
+    },
+    "cell nucleus": {
+      "preferred": "noyau cellulaire",
+      "aliases": [
+        "noyau de la cellule"
+      ]
+    },
+    "nerve cell": {
+      "preferred": "cellule nerveuse",
+      "aliases": [
+        "cellule du nerf"
+      ]
+    },
+    "neuron": {
+      "preferred": "neurone",
+      "aliases": [
+        "cellule neuronale"
+      ]
+    },
+    "artery": {
+      "preferred": "artère",
+      "aliases": [
+        "vaisseau artériel"
+      ]
+    },
+    "vein": {
+      "preferred": "veine",
+      "aliases": [
+        "vaisseau veineux"
+      ]
+    },
+    "heart muscle": {
+      "preferred": "muscle cardiaque",
+      "aliases": [
+        "muscle du cœur"
+      ]
+    },
+    "skeletal muscle": {
+      "preferred": "muscle squelettique",
+      "aliases": [
+        "muscle strié squelettique"
+      ]
+    },
+    "bone marrow": {
+      "preferred": "moelle osseuse",
+      "aliases": []
+    },
+    "immune system": {
+      "preferred": "système immunitaire",
+      "aliases": [
+        "système de défense immunitaire"
+      ]
+    },
+    "enzyme": {
+      "preferred": "enzyme",
+      "aliases": []
+    },
+    "protein": {
+      "preferred": "protéine",
+      "aliases": [
+        "protéines"
+      ]
+    },
+    "hormone": {
+      "preferred": "hormone",
+      "aliases": []
+    },
+    "metabolism": {
+      "preferred": "métabolisme",
+      "aliases": []
+    },
+    "nucleus": {
+      "preferred": "noyau",
+      "aliases": []
+    },
+    "cell division": {
+      "preferred": "division cellulaire",
+      "aliases": [
+        "division de la cellule"
+      ]
+    },
+    "respiratory system": {
+      "preferred": "système respiratoire",
+      "aliases": [
+        "appareil respiratoire"
+      ]
+    },
+    "digestive system": {
+      "preferred": "système digestif",
+      "aliases": [
+        "appareil digestif"
+      ]
+    },
+    "central nervous system": {
+      "preferred": "système nerveux central",
+      "aliases": []
+    },
+    "peripheral nervous system": {
+      "preferred": "système nerveux périphérique",
+      "aliases": []
+    }
+  },
+  "es": {
+    "spinal cord": {
+      "preferred": "médula espinal",
+      "aliases": [
+        "cordón espinal"
+      ]
+    },
+    "connective tissue": {
+      "preferred": "tejido conectivo",
+      "aliases": [
+        "tejido conjuntivo"
+      ]
+    },
+    "epithelial tissue": {
+      "preferred": "tejido epitelial",
+      "aliases": []
+    },
+    "nervous system": {
+      "preferred": "sistema nervioso",
+      "aliases": []
+    },
+    "blood vessel": {
+      "preferred": "vaso sanguíneo",
+      "aliases": [
+        "vaso de sangre"
+      ]
+    },
+    "mitochondria": {
+      "preferred": "mitocondrias",
+      "aliases": [
+        "mitocondria"
+      ]
+    },
+    "red blood cell": {
+      "preferred": "glóbulo rojo",
+      "aliases": [
+        "eritrocito"
+      ]
+    },
+    "white blood cell": {
+      "preferred": "glóbulo blanco",
+      "aliases": [
+        "leucocito"
+      ]
+    },
+    "kidney": {
+      "preferred": "riñón",
+      "aliases": [
+        "riñones"
+      ]
+    },
+    "liver": {
+      "preferred": "hígado",
+      "aliases": []
+    },
+    "cartilage": {
+      "preferred": "cartílago",
+      "aliases": []
+    },
+    "inflammation": {
+      "preferred": "inflamación",
+      "aliases": []
+    },
+    "cell membrane": {
+      "preferred": "membrana celular",
+      "aliases": [
+        "membrana de la célula"
+      ]
+    },
+    "cell nucleus": {
+      "preferred": "núcleo celular",
+      "aliases": [
+        "núcleo de la célula"
+      ]
+    },
+    "nerve cell": {
+      "preferred": "célula nerviosa",
+      "aliases": []
+    },
+    "neuron": {
+      "preferred": "neurona",
+      "aliases": []
+    },
+    "artery": {
+      "preferred": "arteria",
+      "aliases": []
+    },
+    "vein": {
+      "preferred": "vena",
+      "aliases": []
+    },
+    "heart muscle": {
+      "preferred": "músculo cardíaco",
+      "aliases": []
+    },
+    "skeletal muscle": {
+      "preferred": "músculo esquelético",
+      "aliases": []
+    },
+    "bone marrow": {
+      "preferred": "médula ósea",
+      "aliases": []
+    },
+    "immune system": {
+      "preferred": "sistema inmunitario",
+      "aliases": [
+        "sistema inmunológico"
+      ]
+    },
+    "enzyme": {
+      "preferred": "enzima",
+      "aliases": []
+    },
+    "protein": {
+      "preferred": "proteína",
+      "aliases": []
+    },
+    "hormone": {
+      "preferred": "hormona",
+      "aliases": []
+    },
+    "metabolism": {
+      "preferred": "metabolismo",
+      "aliases": []
+    },
+    "nucleus": {
+      "preferred": "núcleo",
+      "aliases": []
+    },
+    "cell division": {
+      "preferred": "división celular",
+      "aliases": []
+    },
+    "respiratory system": {
+      "preferred": "sistema respiratorio",
+      "aliases": []
+    },
+    "digestive system": {
+      "preferred": "sistema digestivo",
+      "aliases": []
+    },
+    "central nervous system": {
+      "preferred": "sistema nervioso central",
+      "aliases": []
+    },
+    "peripheral nervous system": {
+      "preferred": "sistema nervioso periférico",
+      "aliases": []
+    }
+  },
+  "ar": {
+    "spinal cord": {
+      "preferred": "الحبل الشوكي",
+      "aliases": [
+        "النخاع الشوكي"
+      ]
+    },
+    "connective tissue": {
+      "preferred": "النسيج الضام",
+      "aliases": [
+        "الأنسجة الضامة"
+      ]
+    },
+    "epithelial tissue": {
+      "preferred": "النسيج الظهاري",
+      "aliases": [
+        "النسيج الطلائي"
+      ]
+    },
+    "nervous system": {
+      "preferred": "الجهاز العصبي",
+      "aliases": []
+    },
+    "blood vessel": {
+      "preferred": "وعاء دموي",
+      "aliases": [
+        "الأوعية الدموية"
+      ]
+    },
+    "mitochondria": {
+      "preferred": "الميتوكوندريا",
+      "aliases": []
+    },
+    "red blood cell": {
+      "preferred": "خلية دم حمراء",
+      "aliases": [
+        "كرية دم حمراء"
+      ]
+    },
+    "white blood cell": {
+      "preferred": "خلية دم بيضاء",
+      "aliases": [
+        "كرية دم بيضاء"
+      ]
+    },
+    "kidney": {
+      "preferred": "الكلى",
+      "aliases": [
+        "الكلية"
+      ]
+    },
+    "liver": {
+      "preferred": "الكبد",
+      "aliases": []
+    },
+    "cartilage": {
+      "preferred": "الغضروف",
+      "aliases": []
+    },
+    "inflammation": {
+      "preferred": "الالتهاب",
+      "aliases": []
+    },
+    "cell membrane": {
+      "preferred": "الغشاء الخلوي",
+      "aliases": [
+        "غشاء الخلية"
+      ]
+    },
+    "cell nucleus": {
+      "preferred": "نواة الخلية",
+      "aliases": [
+        "النواة الخلوية"
+      ]
+    },
+    "nerve cell": {
+      "preferred": "خلية عصبية",
+      "aliases": [
+        "خلية العصب"
+      ]
+    },
+    "neuron": {
+      "preferred": "عصبون",
+      "aliases": [
+        "خلية عصبية"
+      ]
+    },
+    "artery": {
+      "preferred": "شريان",
+      "aliases": [
+        "وعاء شرياني"
+      ]
+    },
+    "vein": {
+      "preferred": "وريد",
+      "aliases": [
+        "وعاء وريدي"
+      ]
+    },
+    "heart muscle": {
+      "preferred": "عضلة القلب",
+      "aliases": [
+        "العضلة القلبية"
+      ]
+    },
+    "skeletal muscle": {
+      "preferred": "عضلة هيكلية",
+      "aliases": [
+        "العضلة الهيكلية"
+      ]
+    },
+    "bone marrow": {
+      "preferred": "نخاع العظم",
+      "aliases": [
+        "النخاع العظمي"
+      ]
+    },
+    "immune system": {
+      "preferred": "الجهاز المناعي",
+      "aliases": [
+        "الجهاز المناعي"
+      ]
+    },
+    "enzyme": {
+      "preferred": "إنزيم",
+      "aliases": []
+    },
+    "protein": {
+      "preferred": "بروتين",
+      "aliases": [
+        "البروتين"
+      ]
+    },
+    "hormone": {
+      "preferred": "هرمون",
+      "aliases": [
+        "الهرمون"
+      ]
+    },
+    "metabolism": {
+      "preferred": "الأيض",
+      "aliases": [
+        "التمثيل الغذائي"
+      ]
+    },
+    "nucleus": {
+      "preferred": "نواة",
+      "aliases": []
+    },
+    "cell division": {
+      "preferred": "انقسام الخلية",
+      "aliases": [
+        "الانقسام الخلوي"
+      ]
+    },
+    "respiratory system": {
+      "preferred": "الجهاز التنفسي",
+      "aliases": [
+        "النظام التنفسي"
+      ]
+    },
+    "digestive system": {
+      "preferred": "الجهاز الهضمي",
+      "aliases": [
+        "النظام الهضمي"
+      ]
+    },
+    "central nervous system": {
+      "preferred": "الجهاز العصبي المركزي",
+      "aliases": []
+    },
+    "peripheral nervous system": {
+      "preferred": "الجهاز العصبي المحيطي",
+      "aliases": []
+    }
+  }
+}
