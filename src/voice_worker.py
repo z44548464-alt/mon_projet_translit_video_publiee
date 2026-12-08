@@ -40,9 +40,12 @@ def main():
 
     print(f"Chargement Chatterbox V3 sur {device}...")
 
+    # model = ChatterboxMultilingualTTS.from_pretrained(
+    #     device=device,
+    #     t3_model="v3"
+    # )
     model = ChatterboxMultilingualTTS.from_pretrained(
-        device=device,
-        t3_model="v3"
+        device=device
     )
 
     print("Génération de la voix...")
