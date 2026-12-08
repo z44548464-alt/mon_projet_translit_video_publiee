@@ -59,26 +59,38 @@ class Transcriber:
         )
 
         results = []
+        previous_start = -1.0
 
-        for segment in segments:
+        for index, segment in enumerate(segments, start=1):
+            start = float(segment.start)
+            end = float(segment.end)
+            text = str(segment.text or "").strip()
+            if not text:
+                raise RuntimeError(
+                    f"Whisper a retourné un segment vide à l'index {index}; "
+                    "la couverture stricte des segments ne peut pas être garantie."
+                )
+            if start < 0 or end <= start or end > float(info.duration) + 0.05:
+                raise RuntimeError(f"Whisper a retourné un horodatage invalide au segment {index}.")
+            if start < previous_start:
+                raise RuntimeError("Whisper a retourné des segments hors ordre chronologique.")
+
             words = []
-
             if segment.words:
-                words = [
-                    {
-                        "start": float(word.start),
-                        "end": float(word.end),
-                        "text": word.word
-                    }
-                    for word in segment.words
-                ]
+                for word in segment.words:
+                    word_start, word_end = float(word.start), float(word.end)
+                    word_text = str(word.word or "")
+                    if word_end > word_start and word_text.strip():
+                        words.append({"start": word_start, "end": word_end, "text": word_text})
 
             results.append({
-                "start": float(segment.start),
-                "end": float(segment.end),
-                "text": segment.text.strip(),
-                "words": words
+                "id": f"whisper-{index:06d}",
+                "start": start,
+                "end": end,
+                "text": text,
+                "words": words,
             })
+            previous_start = start
 
         return {
             "language": info.language,
