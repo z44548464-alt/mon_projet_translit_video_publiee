@@ -149,10 +149,13 @@ jobs:
           .venv-voice/bin/python -c \
             "from chatterbox.mtl_tts import ChatterboxMultilingualTTS; print('Chatterbox import OK')"
 
+      - name: Diagnose Chatterbox API
+        run: |
+          .venv-voice/bin/python -c "import importlib.metadata as m, inspect; from chatterbox.mtl_tts import ChatterboxMultilingualTTS as C; print('Version:', m.version('chatterbox-tts')); print('from_pretrained:', inspect.signature(C.from_pretrained)); print('from_local:', inspect.signature(C.from_local))"
       # -------------------------------------------------
       # 6. Configuration et secrets
       # -------------------------------------------------
-
+      
       - name: Run video pipeline
         timeout-minutes: 90
 
