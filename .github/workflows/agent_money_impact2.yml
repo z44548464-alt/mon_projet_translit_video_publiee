@@ -1,3 +1,4 @@
+
 name: Meta Video Pipeline
 
 on:
@@ -96,10 +97,12 @@ jobs:
 
           python -m pip install --upgrade pip setuptools wheel
 
-          pip install -r requirements.txt --progress-bar off
+          python -m pip install \
+            -r requirements.txt \
+            --progress-bar off
 
-          # PyTorch CPU pour la traduction et les traitements CPU.
-          pip install \
+          # PyTorch CPU pour les traitements principaux.
+          python -m pip install \
             torch \
             --index-url https://download.pytorch.org/whl/cpu \
             --progress-bar off
@@ -133,29 +136,59 @@ jobs:
       # -------------------------------------------------
 
       - name: Install Chatterbox voice environment
-        timeout-minutes: 30
+        timeout-minutes: 35
         run: |
-          set -e
+          set -euo pipefail
 
+          # Création de l'environnement isolé.
           python -m venv .venv-voice
 
+          # Mise à jour des outils d'installation.
           .venv-voice/bin/python -m pip install \
-            --upgrade pip setuptools wheel
-
-          .venv-voice/bin/python -m pip install \
-            chatterbox-tts \
+            --upgrade pip wheel \
             --progress-bar off
 
+          # Version Chatterbox connue et compatible
+          # avec l'API utilisée dans voice_worker.py.
+          .venv-voice/bin/python -m pip install \
+            "chatterbox-tts==0.1.7" \
+            --progress-bar off
+
+          # Correctif Perth :
+          # pkg_resources est encore requis par
+          # resemble-perth 1.0.1.
+          .venv-voice/bin/python -m pip install \
+            "setuptools==80.9.0" \
+            --progress-bar off
+
+          # Vérification de setuptools.
+          .venv-voice/bin/python -c \
+            "import setuptools; print('Setuptools:', setuptools.__version__)"
+
+          # Vérification du véritable watermarker Perth.
+          .venv-voice/bin/python -c \
+            "import perth; assert perth.PerthImplicitWatermarker is not None, 'ERREUR: Perth watermarker indisponible'; print('Perth watermarker OK:', perth.PerthImplicitWatermarker)"
+
+          # Vérification de Chatterbox.
           .venv-voice/bin/python -c \
             "from chatterbox.mtl_tts import ChatterboxMultilingualTTS; print('Chatterbox import OK')"
 
-      - name: Diagnose Chatterbox API
-        run: |
-          .venv-voice/bin/python -c "import importlib.metadata as m, inspect; from chatterbox.mtl_tts import ChatterboxMultilingualTTS as C; print('Version:', m.version('chatterbox-tts')); print('from_pretrained:', inspect.signature(C.from_pretrained)); print('from_local:', inspect.signature(C.from_local))"
+          # Vérification de la signature API.
+          .venv-voice/bin/python -c \
+            "import inspect; from chatterbox.mtl_tts import ChatterboxMultilingualTTS as C; print('from_pretrained:', inspect.signature(C.from_pretrained)); print('from_local:', inspect.signature(C.from_local))"
+
+          # Vérification des versions installées.
+          .venv-voice/bin/python -m pip show \
+            chatterbox-tts \
+            resemble-perth \
+            setuptools
+
+          echo "Environnement Chatterbox : OK"
+
       # -------------------------------------------------
       # 6. Configuration et secrets
       # -------------------------------------------------
-      
+
       - name: Run video pipeline
         timeout-minutes: 90
 
@@ -174,6 +207,7 @@ jobs:
           # Transcription
           WHISPER_MODEL: small
 
+          # Cloudinary
           CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
           CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
           CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
@@ -210,6 +244,13 @@ jobs:
 
           python --version
           ffmpeg -version | head -n 1
+
+          echo "Vérification de Python Chatterbox..."
+
+          "$VOICE_PYTHON" -c \
+            "import perth; assert perth.PerthImplicitWatermarker is not None; from chatterbox.mtl_tts import ChatterboxMultilingualTTS; print('Chatterbox et Perth : OK')"
+
+          echo "Démarrage du pipeline..."
 
           python -u -m src.main
 
