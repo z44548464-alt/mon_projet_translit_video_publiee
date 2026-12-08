@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import base64
+import json
 import os
+import subprocess
 import tempfile
 from datetime import datetime
 from pathlib import Path
@@ -19,8 +21,6 @@ from src.video_processor import VideoProcessor
 from src.audio_extractor import AudioExtractor
 from src.transcriber import Transcriber
 from src.translator import Translator
-from src.voice_generator import VoiceGenerator
-from src.audio_synchronizer import AudioSynchronizer
 from src.subtitle_generator import SubtitleGenerator
 from src.video_editor import VideoEditor
 from src.video_quality import VideoQualityChecker
@@ -91,9 +91,61 @@ def get_voice_reference(
     )
 
 
+def generate_synchronized_voice(
+    work: Path,
+    translated: dict,
+    duration: float,
+    reference_audio: Path,
+    output_path: Path,
+) -> list[dict]:
+    """
+    Génère la voix segment par segment dans l'environnement Chatterbox
+    et retourne les temps réels de chaque phrase.
+    """
+
+    voice_python = os.getenv("VOICE_PYTHON", "").strip()
+
+    if not voice_python:
+        raise RuntimeError("La variable VOICE_PYTHON n'est pas définie.")
+
+    worker = Path(__file__).with_name("voice_segments_worker.py")
+
+    if not worker.is_file():
+        raise FileNotFoundError(f"Worker vocal introuvable : {worker}")
+
+    timings_file = work / "timings.json"
+    request_file = work / "voice_request.json"
+
+    request_file.write_text(
+        json.dumps(
+            {
+                "segments": translated["segments"],
+                "duration": duration,
+                "language": config.lg_voix,
+                "reference_audio": str(reference_audio),
+                "output": str(output_path),
+                "timings": str(timings_file),
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+
+    subprocess.run(
+        [voice_python, str(worker), "--input", str(request_file)],
+        check=True,
+    )
+
+    if not output_path.is_file() or output_path.stat().st_size == 0:
+        raise RuntimeError("Le fichier vocal n'a pas été créé.")
+
+    timings = json.loads(timings_file.read_text(encoding="utf-8"))
+
+    return [{**item, "words": []} for item in timings]
+
+
 def build_title_and_caption(
     video: dict,
-    translated: dict,
 ) -> tuple[list[str], str]:
 
     # Le titre vient exclusivement du nom du fichier Cloudinary.
@@ -137,6 +189,8 @@ def build_title_and_caption(
     log(f"Titre traduit : {translated_title}")
 
     return titles, caption
+
+
 def process_one_video(
     video: dict,
     history: VideoHistory,
@@ -146,7 +200,7 @@ def process_one_video(
     log("=" * 65)
     log(f"VIDÉO : {video.get('title', 'Sans titre')}")
     log(f"ID : {video_id}")
-    log(f"LANGUE SOURCE : en")
+    log("LANGUE SOURCE : en")
     log(f"LANGUE CIBLE : {config.lg_voix}")
     log("=" * 65)
 
@@ -183,7 +237,7 @@ def process_one_video(
         )
 
         # -------------------------------------------------
-        # 2. Upload de l'original vers R2
+        # 2. Upload de l'original vers Cloudinary
         # -------------------------------------------------
 
         storage.upload_video(
@@ -246,7 +300,7 @@ def process_one_video(
             raise RuntimeError("La traduction est vide.")
 
         # -------------------------------------------------
-        # 6. Génération vocale
+        # 6 et 7. Génération vocale synchronisée
         # -------------------------------------------------
 
         reference_audio = get_voice_reference(
@@ -254,29 +308,16 @@ def process_one_video(
             extracted_audio,
         )
 
-        generated_voice = work / "generated_voice.wav"
-
-        log("Génération de la nouvelle voix avec Chatterbox...")
-
-        VoiceGenerator(
-            language=config.lg_voix,
-        ).generate(
-            text=translated_text,
-            reference_audio=reference_audio,
-            output_path=generated_voice,
-        )
-
-        # -------------------------------------------------
-        # 7. Synchronisation audio
-        # -------------------------------------------------
-
         synchronized_voice = work / "synchronized_voice.wav"
 
-        log("Synchronisation de la voix avec la durée vidéo...")
+        log("Génération de la voix segment par segment...")
 
-        AudioSynchronizer().synchronize(
-            voice_path=generated_voice,
-            target_duration=duration,
+        # Les sous-titres suivront les temps réels de la voix.
+        translated["segments"] = generate_synchronized_voice(
+            work=work,
+            translated=translated,
+            duration=duration,
+            reference_audio=reference_audio,
             output_path=synchronized_voice,
         )
 
@@ -357,10 +398,7 @@ def process_one_video(
         # 13. Publication
         # -------------------------------------------------
 
-        titles, caption = build_title_and_caption(
-            video,
-            translated,
-        )
+        titles, caption = build_title_and_caption(video)
 
         publication_results = {
             "youtube": None,
@@ -434,17 +472,17 @@ def main() -> int:
 
     history = VideoHistory()
 
-# Sélection aléatoire depuis Cloudinary.
+    # Sélection aléatoire depuis Cloudinary.
     try:
         video = select_random_video()
     except Exception:
         logger.exception(
             "Impossible de sélectionner une vidéo dans Cloudinary."
-            )
+        )
         return 1
+
     try:
         process_one_video(video, history)
-
     except Exception:
         logger.exception(
             "ÉCHEC DU TRAITEMENT DE LA VIDÉO %s",
