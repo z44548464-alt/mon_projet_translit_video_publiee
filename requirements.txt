@@ -17,8 +17,9 @@ google-auth-httplib2>=0.2,<1
 selenium>=4.25,<5
 undetected-chromedriver>=3.5,<4
 
-# Traitement multimédia
+# Traitement multimédia et analyse du signal
 ffmpeg-python>=0.2,<1
+numpy>=2.0,<3
 Pillow>=10,<12
 
 # Tests
