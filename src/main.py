@@ -17,13 +17,12 @@ from src.downloader import select_random_video
 from src.downloader import download_video
 from src.storage_cloudinary import CloudinaryStorage
 from src.video_analyzer import VideoAnalyzer
-from src.video_processor import VideoProcessor
 from src.audio_extractor import AudioExtractor
 from src.transcriber import Transcriber
 from src.translator import Translator
-from src.subtitle_generator import SubtitleGenerator
 from src.video_editor import VideoEditor
 from src.video_quality import VideoQualityChecker
+from src.audio_separator import AudioSeparator
 
 
 def log(message: str):
@@ -32,7 +31,7 @@ def log(message: str):
 
 def get_voice_reference(
     temporary_dir: Path,
-    extracted_audio: Path,
+    source_vocals: Path,
 ) -> Path:
     """
     Priorité :
@@ -80,7 +79,7 @@ def get_voice_reference(
             "Utilisation de la voix source comme référence, "
             "conformément à ALLOW_SOURCE_VOICE_CLONING."
         )
-        return extracted_audio
+        return source_vocals
 
     raise RuntimeError(
         "Aucun échantillon vocal autorisé n'est configuré. "
@@ -140,8 +139,30 @@ def generate_synchronized_voice(
         raise RuntimeError("Le fichier vocal n'a pas été créé.")
 
     timings = json.loads(timings_file.read_text(encoding="utf-8"))
+    expected_segments = translated.get("segments", [])
+    if not isinstance(timings, list) or len(timings) != len(expected_segments):
+        raise RuntimeError(
+            "Le moteur vocal n'a pas généré exactement un résultat pour "
+            f"chaque segment : {len(timings) if isinstance(timings, list) else 'format invalide'} "
+            f"pour {len(expected_segments)} segments."
+        )
 
-    return [{**item, "words": []} for item in timings]
+    validated = []
+    for index, (expected, actual) in enumerate(zip(expected_segments, timings)):
+        if not isinstance(actual, dict) or not str(actual.get("text", "")).strip():
+            raise RuntimeError(f"Segment vocal {index + 1} vide ou invalide.")
+        expected_ids = expected.get("source_segment_ids", [])
+        actual_ids = actual.get("source_segment_ids", [])
+        if expected_ids and actual_ids != expected_ids:
+            raise RuntimeError(
+                f"Traçabilité source perdue pour le segment vocal {index + 1}."
+            )
+        start, end = float(actual.get("start", -1)), float(actual.get("end", -1))
+        if start < 0 or end <= start or end > duration + 0.05:
+            raise RuntimeError(f"Horodatage vocal invalide pour le segment {index + 1}.")
+        validated.append({**actual, "words": []})
+
+    return validated
 
 
 def build_title_and_caption(
@@ -246,21 +267,27 @@ def process_one_video(
         )
 
         # -------------------------------------------------
-        # 3. Extraction audio
+        # 3. Extraction audio native et séparation voix / fond
         # -------------------------------------------------
 
-        extracted_audio = work / "source_audio.wav"
+        source_audio_native = work / "source_audio_native.wav"
+        AudioExtractor().extract_reference(original, source_audio_native)
 
-        AudioExtractor().extract(
-            original,
-            extracted_audio,
-        )
+        log("Séparation de la voix originale et de l'accompagnement...")
+        separated_audio = AudioSeparator(
+            model=os.getenv("DEMUCS_MODEL", "htdemucs"),
+            device=os.getenv("DEMUCS_DEVICE", "auto"),
+        ).separate(source_audio_native, work / "separated_audio")
+
+        # Whisper reçoit une copie mono/16 kHz dédiée à l'analyse.
+        extracted_audio = work / "source_vocals_asr.wav"
+        AudioExtractor().extract(separated_audio["vocals"], extracted_audio)
 
         # -------------------------------------------------
         # 4. Transcription anglaise
         # -------------------------------------------------
 
-        log("Transcription de la piste anglaise...")
+        log("Transcription de la voix anglaise séparée...")
 
         transcription = Transcriber(
             model_size=os.getenv("WHISPER_MODEL", "small"),
@@ -305,15 +332,13 @@ def process_one_video(
 
         reference_audio = get_voice_reference(
             work,
-            extracted_audio,
+            separated_audio["vocals"],
         )
 
         synchronized_voice = work / "synchronized_voice.wav"
 
         log("Génération de la voix segment par segment...")
-
-        # Les sous-titres suivront les temps réels de la voix.
-        translated["segments"] = generate_synchronized_voice(
+        generated_timings = generate_synchronized_voice(
             work=work,
             translated=translated,
             duration=duration,
@@ -322,57 +347,31 @@ def process_one_video(
         )
 
         # -------------------------------------------------
-        # 8. Préparation verticale
-        # -------------------------------------------------
-
-        vertical_video = work / "vertical_video.mp4"
-
-        VideoProcessor(
-            width=1080,
-            height=1920,
-            fps=30,
-        ).process(
-            original,
-            vertical_video,
-        )
-
-        # -------------------------------------------------
-        # 9. Sous-titres
-        # -------------------------------------------------
-
-        subtitle_file = work / "subtitles.srt"
-
-        SubtitleGenerator().generate(
-            translated,
-            subtitle_file,
-        )
-
-        # -------------------------------------------------
-        # 10. Montage final
+        # 8. Montage : image originale inchangée + nouvelle voix
         # -------------------------------------------------
 
         final_video = work / "video_traite.mp4"
+        music_volume = float(os.getenv("BACKGROUND_AUDIO_VOLUME", "0.25"))
+        log("Remplacement de la voix sans recadrage ni sous-titres...")
 
-        log("Montage vidéo final...")
-
-        VideoEditor(
-            width=1080,
-            height=1920,
-            fps=30,
-        ).render(
-            video_path=vertical_video,
+        VideoEditor().render(
+            video_path=original,
             voice_path=synchronized_voice,
             output_path=final_video,
-            subtitle_path=subtitle_file,
+            music_path=separated_audio["accompaniment"],
+            music_volume=music_volume,
         )
 
         # -------------------------------------------------
-        # 11. Contrôle qualité
+        # 9. Contrôle qualité comparatif
         # -------------------------------------------------
 
-        log("Contrôle qualité de la vidéo finale...")
-
-        quality = VideoQualityChecker().check(final_video)
+        log("Contrôle qualité comparatif de la vidéo finale...")
+        quality = VideoQualityChecker().check(
+            final_video,
+            original_path=original,
+            expected_segments=generated_timings,
+        )
 
         for warning in quality.get("warnings", []):
             log(f"AVERTISSEMENT QUALITÉ : {warning}")
