@@ -1,5 +1,24 @@
 {
   "pipeline_videos": [
-    
+    {
+      "video_id": "video_pas_traite",
+      "source_url": "https://res.cloudinary.com/l5fmb71g/video/upload/v1796687282/video_pas_traite.mp4",
+      "source_channel": "Cloudinary",
+      "source_title": "The Trapezius Muscle in Action!",
+      "target_language": "fr",
+      "source_language": "en",
+      "duration_seconds": 79.468798,
+      "status": "completed",
+      "cloudinary_original_key": "video_pas_traite.mp4",
+      "cloudinary_processed_key": "video_traite.mp4",
+      "publication_enabled": false,
+      "publication_results": {
+        "youtube": null,
+        "facebook": null,
+        "tiktok": null,
+        "instagram": null
+      },
+      "processed_at": "2026-12-08T16:27:10.723450+00:00"
+    }
   ]
 }
