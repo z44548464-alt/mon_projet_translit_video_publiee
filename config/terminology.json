@@ -174,6 +174,270 @@
     "peripheral nervous system": {
       "preferred": "système nerveux périphérique",
       "aliases": []
+    },
+    "femur": {
+      "preferred": "fémur",
+      "aliases": [
+        "os de la cuisse"
+      ]
+    },
+    "tibia": {
+      "preferred": "tibia",
+      "aliases": [
+        "os tibial"
+      ]
+    },
+    "fibula": {
+      "preferred": "fibula",
+      "aliases": [
+        "péroné"
+      ]
+    },
+    "humerus": {
+      "preferred": "humérus",
+      "aliases": [
+        "os du bras"
+      ]
+    },
+    "radius": {
+      "preferred": "radius",
+      "aliases": []
+    },
+    "ulna": {
+      "preferred": "ulna",
+      "aliases": [
+        "cubitus"
+      ]
+    },
+    "vertebra": {
+      "preferred": "vertèbre",
+      "aliases": [
+        "os vertébral"
+      ]
+    },
+    "cervical vertebra": {
+      "preferred": "vertèbre cervicale",
+      "aliases": []
+    },
+    "thoracic vertebra": {
+      "preferred": "vertèbre thoracique",
+      "aliases": []
+    },
+    "lumbar vertebra": {
+      "preferred": "vertèbre lombaire",
+      "aliases": []
+    },
+    "skull": {
+      "preferred": "crâne",
+      "aliases": []
+    },
+    "pelvis": {
+      "preferred": "bassin",
+      "aliases": []
+    },
+    "sternum": {
+      "preferred": "sternum",
+      "aliases": []
+    },
+    "rib": {
+      "preferred": "côte",
+      "aliases": [
+        "côtes"
+      ]
+    },
+    "clavicle": {
+      "preferred": "clavicule",
+      "aliases": []
+    },
+    "scapula": {
+      "preferred": "scapula",
+      "aliases": [
+        "omoplate"
+      ]
+    },
+    "patella": {
+      "preferred": "patella",
+      "aliases": [
+        "rotule"
+      ]
+    },
+    "tendon": {
+      "preferred": "tendon",
+      "aliases": []
+    },
+    "ligament": {
+      "preferred": "ligament",
+      "aliases": []
+    },
+    "synovial joint": {
+      "preferred": "articulation synoviale",
+      "aliases": []
+    },
+    "shoulder joint": {
+      "preferred": "articulation de l’épaule",
+      "aliases": [
+        "articulation scapulo-humérale"
+      ]
+    },
+    "hip joint": {
+      "preferred": "articulation de la hanche",
+      "aliases": [
+        "articulation coxo-fémorale"
+      ]
+    },
+    "knee joint": {
+      "preferred": "articulation du genou",
+      "aliases": []
+    },
+    "elbow joint": {
+      "preferred": "articulation du coude",
+      "aliases": []
+    },
+    "ankle joint": {
+      "preferred": "articulation de la cheville",
+      "aliases": []
+    },
+    "wrist joint": {
+      "preferred": "articulation du poignet",
+      "aliases": []
+    },
+    "biceps brachii": {
+      "preferred": "biceps brachial",
+      "aliases": [
+        "muscle biceps"
+      ]
+    },
+    "triceps brachii": {
+      "preferred": "triceps brachial",
+      "aliases": [
+        "muscle triceps"
+      ]
+    },
+    "deltoid": {
+      "preferred": "deltoïde",
+      "aliases": [
+        "muscle deltoïde"
+      ]
+    },
+    "trapezius": {
+      "preferred": "trapèze",
+      "aliases": [
+        "muscle trapèze"
+      ]
+    },
+    "pectoralis major": {
+      "preferred": "grand pectoral",
+      "aliases": [
+        "muscle grand pectoral"
+      ]
+    },
+    "latissimus dorsi": {
+      "preferred": "grand dorsal",
+      "aliases": [
+        "muscle grand dorsal"
+      ]
+    },
+    "rectus abdominis": {
+      "preferred": "muscle droit de l’abdomen",
+      "aliases": [
+        "grand droit de l’abdomen"
+      ]
+    },
+    "external oblique": {
+      "preferred": "oblique externe",
+      "aliases": [
+        "muscle oblique externe"
+      ]
+    },
+    "gluteus maximus": {
+      "preferred": "grand fessier",
+      "aliases": [
+        "muscle grand fessier"
+      ]
+    },
+    "quadriceps femoris": {
+      "preferred": "quadriceps fémoral",
+      "aliases": [
+        "quadriceps"
+      ]
+    },
+    "hamstrings": {
+      "preferred": "ischio-jambiers",
+      "aliases": [
+        "muscles ischio-jambiers"
+      ]
+    },
+    "gastrocnemius": {
+      "preferred": "gastrocnémien",
+      "aliases": [
+        "muscle gastrocnémien"
+      ]
+    },
+    "soleus": {
+      "preferred": "soléaire",
+      "aliases": [
+        "muscle soléaire"
+      ]
+    },
+    "diaphragm": {
+      "preferred": "diaphragme",
+      "aliases": [
+        "muscle diaphragmatique"
+      ]
+    },
+    "intercostal muscle": {
+      "preferred": "muscle intercostal",
+      "aliases": [
+        "muscles intercostaux"
+      ]
+    },
+    "sciatic nerve": {
+      "preferred": "nerf sciatique",
+      "aliases": []
+    },
+    "vagus nerve": {
+      "preferred": "nerf vague",
+      "aliases": []
+    },
+    "optic nerve": {
+      "preferred": "nerf optique",
+      "aliases": []
+    },
+    "femoral nerve": {
+      "preferred": "nerf fémoral",
+      "aliases": []
+    },
+    "radial nerve": {
+      "preferred": "nerf radial",
+      "aliases": []
+    },
+    "median nerve": {
+      "preferred": "nerf médian",
+      "aliases": []
+    },
+    "ulnar nerve": {
+      "preferred": "nerf ulnaire",
+      "aliases": []
+    },
+    "peripheral nerve": {
+      "preferred": "nerf périphérique",
+      "aliases": []
+    },
+    "tendon sheath": {
+      "preferred": "gaine tendineuse",
+      "aliases": []
+    },
+    "articular cartilage": {
+      "preferred": "cartilage articulaire",
+      "aliases": []
+    },
+    "meniscus": {
+      "preferred": "ménisque",
+      "aliases": []
+    },
+    "synovial membrane": {
+      "preferred": "membrane synoviale",
+      "aliases": []
     }
   },
   "es": {
