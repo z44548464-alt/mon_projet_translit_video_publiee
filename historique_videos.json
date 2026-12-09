@@ -1,5 +1,61 @@
 {
   "pipeline_videos": [
-    
+    {
+      "video_id": "video_pas_traite",
+      "source_url": "https://res.cloudinary.com/l5fmb71g/video/upload/v1796687282/video_pas_traite.mp4",
+      "source_channel": "Cloudinary",
+      "source_title": "The Trapezius Muscle in Action!",
+      "target_language": "ar",
+      "source_language": "en",
+      "duration_seconds": 79.468798,
+      "voice_characteristics": {
+        "reference": {
+          "duration_seconds": 79.4355,
+          "sample_rate": 16000,
+          "median_f0_hz": 160.281475971508,
+          "f0_p10_hz": 127.21231695418724,
+          "f0_p90_hz": 226.76308704801167,
+          "f0_std_hz": 83.73378518142954,
+          "median_spectral_centroid_hz": 1182.2575035704356,
+          "median_rms_dbfs": -20.09329481522275,
+          "voiced_frame_ratio": 0.8341763005780347,
+          "voiced_frames": 4618,
+          "analyzed_frames": 5536
+        },
+        "dubbed": {
+          "duration_seconds": 79.4688125,
+          "sample_rate": 16000,
+          "median_f0_hz": 150.20186217036564,
+          "f0_p10_hz": 124.73101686802823,
+          "f0_p90_hz": 208.09153709943098,
+          "f0_std_hz": 50.564739840285135,
+          "median_spectral_centroid_hz": 1123.699229798065,
+          "median_rms_dbfs": -24.308023301421905,
+          "voiced_frame_ratio": 0.8734276729559748,
+          "voiced_frames": 4444,
+          "analyzed_frames": 5088
+        },
+        "median_f0_delta_hz": -10.079613801142358,
+        "median_f0_delta_percent": -6.288695396674618,
+        "spectral_centroid_delta_hz": -58.55827377237051,
+        "spectral_centroid_ratio": 0.9504691037311892,
+        "f0_spread_delta_hz": -16.19024986242168,
+        "identity_similarity_score": null,
+        "identity_claim_supported": false,
+        "source_speaking_rate_wpm": 203.58649789029536,
+        "dubbed_speaking_rate_wpm": 117.41801663017571
+      },
+      "status": "completed",
+      "cloudinary_original_key": "video_pas_traite.mp4",
+      "cloudinary_processed_key": "video_traite.mp4",
+      "publication_enabled": false,
+      "publication_results": {
+        "youtube": null,
+        "facebook": null,
+        "tiktok": null,
+        "instagram": null
+      },
+      "processed_at": "2026-12-09T15:00:19.879505+00:00"
+    }
   ]
 }
